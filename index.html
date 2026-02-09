@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎩 Ralph's Logbook</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2333;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-dim: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --orange: #d29922;
+    --purple: #bc8cff;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .container { max-width: 960px; margin: 0 auto; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 30px 0 20px;
+  }
+  .header h1 {
+    font-size: 2em;
+    margin-bottom: 4px;
+  }
+  .header p {
+    color: var(--text-dim);
+    font-size: 0.95em;
+  }
+
+  /* Stats */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-card .number {
+    font-size: 2em;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .stat-card .label {
+    color: var(--text-dim);
+    font-size: 0.85em;
+    margin-top: 4px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .search-box {
+    flex: 1;
+    min-width: 200px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.95em;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  .filter-btn {
+    padding: 8px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-dim);
+    cursor: pointer;
+    font-size: 0.85em;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+
+  /* Log table */
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+  }
+  .log-table th {
+    text-align: left;
+    padding: 10px 14px;
+    color: var(--text-dim);
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid var(--border);
+  }
+  .log-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9em;
+    vertical-align: top;
+  }
+  .log-table tr:hover td { background: var(--surface2); }
+  .log-table tr:last-child td { border-bottom: none; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.8em;
+    font-weight: 600;
+  }
+  .badge-type {
+    background: rgba(88, 166, 255, 0.15);
+    color: var(--accent);
+  }
+  .badge-success {
+    background: rgba(63, 185, 80, 0.15);
+    color: var(--green);
+  }
+  .badge-failed {
+    background: rgba(248, 81, 73, 0.15);
+    color: var(--red);
+  }
+  .badge-pending {
+    background: rgba(210, 153, 34, 0.15);
+    color: var(--orange);
+  }
+
+  .timestamp {
+    color: var(--text-dim);
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+  }
+  .empty-state .icon { font-size: 3em; margin-bottom: 10px; }
+
+  .refresh-note {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.75em;
+    margin-top: 30px;
+    padding-bottom: 20px;
+  }
+
+  /* Mobile */
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    .header h1 { font-size: 1.5em; }
+    .log-table th:nth-child(1), .log-table td:nth-child(1) { display: none; }
+    .controls { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🎩 Ralph's Logbook</h1>
+    <p>All actions taken for Master Sim</p>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="controls">
+    <input type="text" class="search-box" id="search" placeholder="🔍  Search logs...">
+    <div id="filters"></div>
+  </div>
+
+  <table class="log-table">
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Type</th>
+        <th>Description</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="logBody"></tbody>
+  </table>
+
+  <div class="empty-state" id="empty" style="display:none">
+    <div class="icon">📭</div>
+    <p>No matching log entries</p>
+  </div>
+
+  <div class="refresh-note" id="refreshNote">Auto-refreshes every 30s</div>
+</div>
+
+<script>
+let logs = [];
+let activeFilter = 'All';
+let searchQuery = '';
+
+async function fetchLogs() {
+  try {
+    const res = await fetch('logs.json?t=' + Date.now());
+    logs = await res.json();
+    logs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    render();
+  } catch (e) {
+    console.error('Failed to load logs', e);
+  }
+}
+
+function getTypes() {
+  return ['All', ...new Set(logs.map(l => l.type))];
+}
+
+function formatTime(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const diff = now - d;
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return Math.floor(diff/60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' ' +
+         d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+function statusBadge(s) {
+  const map = {
+    success: ['✅', 'badge-success'],
+    failed: ['❌', 'badge-failed'],
+    pending: ['⏳', 'badge-pending']
+  };
+  const [icon, cls] = map[s] || ['❓', 'badge-type'];
+  return `<span class="badge ${cls}">${icon} ${s}</span>`;
+}
+
+function renderStats() {
+  const today = new Date().toDateString();
+  const todayCount = logs.filter(l => new Date(l.timestamp).toDateString() === today).length;
+  const typeCounts = {};
+  logs.forEach(l => { typeCounts[l.type] = (typeCounts[l.type] || 0) + 1; });
+  const topType = Object.entries(typeCounts).sort((a,b) => b[1]-a[1])[0];
+
+  document.getElementById('stats').innerHTML = `
+    <div class="stat-card"><div class="number">${logs.length}</div><div class="label">Total Actions</div></div>
+    <div class="stat-card"><div class="number">${todayCount}</div><div class="label">Today</div></div>
+    <div class="stat-card"><div class="number">${topType ? topType[0] : '—'}</div><div class="label">Most Common</div></div>
+    <div class="stat-card"><div class="number">${Object.keys(typeCounts).length}</div><div class="label">Action Types</div></div>
+  `;
+}
+
+function renderFilters() {
+  const types = getTypes();
+  document.getElementById('filters').innerHTML = types.map(t =>
+    `<button class="filter-btn ${t === activeFilter ? 'active' : ''}" onclick="setFilter('${t}')">${t}</button>`
+  ).join('');
+}
+
+function setFilter(f) {
+  activeFilter = f;
+  render();
+}
+
+function render() {
+  renderStats();
+  renderFilters();
+
+  let filtered = logs;
+  if (activeFilter !== 'All') filtered = filtered.filter(l => l.type === activeFilter);
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase();
+    filtered = filtered.filter(l =>
+      l.description.toLowerCase().includes(q) ||
+      l.type.toLowerCase().includes(q)
+    );
+  }
+
+  const body = document.getElementById('logBody');
+  const empty = document.getElementById('empty');
+
+  if (filtered.length === 0) {
+    body.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  body.innerHTML = filtered.map(l => `
+    <tr>
+      <td><span class="timestamp">${formatTime(l.timestamp)}</span></td>
+      <td><span class="badge badge-type">${l.type}</span></td>
+      <td>${l.description}</td>
+      <td>${statusBadge(l.status)}</td>
+    </tr>
+  `).join('');
+}
+
+document.getElementById('search').addEventListener('input', e => {
+  searchQuery = e.target.value;
+  render();
+});
+
+fetchLogs();
+setInterval(fetchLogs, 30000);
+</script>
+</body>
+</html>
